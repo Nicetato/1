@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Klavierakkord-Finder</title>
+    <!-- Tailwind CSS für modernes, responsives Styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Grundlegendes Styling & Schriftart */
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #09090b;
+            color: #f4f4f5;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Smartphone-Rahmen für Desktop-Ansicht (exakt iPhone 6: 375x667) */
+        .app-shell {
+            width: 100%;
+            max-width: 375px;
+            min-height: 100vh;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            background: linear-gradient(180deg, #18181b 0%, #0f1014 100%);
+        }
+
+        @media (min-width: 420px) {
+            body {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                min-height: 100vh;
+                padding: 16px;
+                background: radial-gradient(circle at top, #27272a 0%, #09090b 65%);
+            }
+            .app-shell {
+                height: 667px;
+                min-height: 667px;
+                border-radius: 28px;
+                border: 1px solid rgba(255, 255, 255, 0.12);
+                box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.85), 0 0 0 6px #121215;
+                overflow: hidden;
+            }
+        }
+
+        /* Klaviatur-Styling (2 Oktaven exakt passend für 375px Breite) */
+        .piano-wrapper {
+            position: relative;
+            width: 100%;
+            height: 190px;
+            user-select: none;
+            -webkit-user-select: none;
+            background: #0a0a0c;
+            border-radius: 12px;
+            padding: 6px 4px 4px 4px;
+            box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.85), 0 1px 0 rgba(255, 255, 255, 0.08);
+        }
+
+        .piano-keys {
+            position: relative;
+            display: flex;
+            width: 100%;
+            height: 100%;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        /* Weiße Tasten */
+        .key-white {
+            position: relative;
+            flex: 1;
+            height: 100%;
+            background: linear-gradient(180deg, #f4f4f5 0%, #ffffff 78%, #e4e4e7 100%);
+            border: 1px solid #a1a1aa;
+            border-top: none;
+            border-radius: 0 0 5px 5px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: center;
+            padding-bottom: 6px;
+            transition: background 0.12s ease, transform 0.08s ease;
+            z-index: 1;
+        }
+
+        .key-white:active {
+            transform: translateY(2px);
+            background: linear-gradient(180deg, #e4e4e7 0%, #d4d4d8 100%);
+        }
+
+        .key-white.active-chord {
+            background: linear-gradient(180deg, #38bdf8 0%, #0284c7 85%, #0369a1 100%);
+            border-color: #075985;
+            box-shadow: inset 0 -4px 8px rgba(0, 0, 0, 0.25);
+        }
+
+        .key-white.active-root {
+            background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 80%, #d97706 100%);
+            border-color: #b45309;
+            box-shadow: inset 0 -4px 8px rgba(0, 0, 0, 0.25);
+        }
+
+        /* Schwarze Tasten */
+        .key-black {
+            position: absolute;
+            top: 0;
+            width: 5.2%;
+            height: 58%;
+            background: linear-gradient(180deg, #27272a 0%, #18181b 75%, #09090b 100%);
+            border: 1px solid #09090b;
+            border-top: none;
+            border-radius: 0 0 4px 4px;
+            cursor: pointer;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: center;
+            padding-bottom: 5px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.55), inset 0 -2px 2px rgba(255, 255, 255, 0.12);
+            transition: background 0.12s ease, transform 0.08s ease;
+        }
+
+        .key-black:active {
+            transform: translateY(2px);
+            background: linear-gradient(180deg, #3f3f46 0%, #18181b 100%);
+        }
+
+        .key-black.active-chord {
+            background: linear-gradient(180deg, #0ea5e9 0%, #0369a1 90%);
+            border-color: #0c4a6e;
+            box-shadow: 0 2px 10px rgba(14, 165, 233, 0.65), inset 0 -2px 3px rgba(255, 255, 255, 0.35);
+        }
+
+        .key-black.active-root {
+            background: linear-gradient(180deg, #f59e0b 0%, #b45309 90%);
+            border-color: #78350f;
+            box-shadow: 0 2px 10px rgba(245, 158, 11, 0.7), inset 0 -2px 3px rgba(255, 255, 255, 0.4);
+        }
+
+        /* Tastenbeschriftung */
+        .key-label {
+            font-size: 8px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            pointer-events: none;
+            line-height: 1;
+        }
+        .key-white .key-label {
+            color: #71717a;
+        }
+        .key-white.active-chord .key-label,
+        .key-white.active-root .key-label {
+            color: #ffffff;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+        }
+        .key-black .key-label {
+            color: transparent;
+            font-size: 7px;
+        }
+        .key-black.active-chord .key-label,
+        .key-black.active-root .key-label {
+            color: #ffffff;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+        }
+
+        /* Kompakte Scrollbar für das Dropdown-Handling */
+        select {
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%23a1a1aa' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+            background-position: right 0.6rem center;
+            background-repeat: no-repeat;
+            background-size: 1.2em 1.2em;
+            padding-right: 2.2rem;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- Hauptcontainer im iPhone-6-Format (375x667) -->
+    <div class="app-shell">
+        <!-- Header -->
+        <header class="px-4 pt-4 pb-2 flex items-center justify-between border-b border-zinc-800/80">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center shadow-lg shadow-amber-500/20">
+                    <!-- Inline SVG Piano-Icon -->
+                    <svg class="w-5 h-5 text-zinc-950" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16h-3v-5h1V5h2v14zm-5 0h-4v-5h1V5h2v9h1v5zM5 19V5h2v9h1v5H5z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-base font-bold leading-tight text-white">Klavierakkord-Finder</h1>
+                    <p class="text-[11px] text-zinc-400">Eingeben oder auswählen</p>
+                </div>
+            </div>
+            <span class="text-[10px] font-semibold px-2 py-1 rounded-full bg-zinc-800 text-zinc-300 border border-zinc-700/70">2 Oktaven</span>
+        </header>
+
+        <!-- Inhaltsbereich -->
+        <main class="flex-1 flex flex-col justify-between px-4 py-3 gap-3 overflow-y-auto">
+            <!-- Steuerungs-Karten (Option 1 & Option 2) -->
+            <div class="flex flex-col gap-2.5">
+                <!-- Option 1: Texteingabe -->
+                <section class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-3 shadow-sm">
+                    <label for="chord-input" class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
+                        1. Akkord eingeben
+                    </label>
+                    <form id="chord-form" class="flex gap-2">
+                        <input
+                            type="text"
+                            id="chord-input"
+                            placeholder="z.B. Gm7, F#maj7, C/E"
+                            autocomplete="off"
+                            autocorrect="off"
+                            spellcheck="false"
+                            class="flex-1 min-w-0 bg-zinc-950 border border-zinc-700/80 rounded-xl px-3 py-2.5 text-sm font-medium text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-transparent"
+                        />
+                        <button
+                            type="submit"
+                            class="px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-95 text-white text-sm font-semibold transition shadow-md shadow-sky-500/20 whitespace-nowrap"
+                        >
+                            Anzeigen
+                        </button>
+                    </form>
+                    <!-- Fehlermeldung / Hinweis -->
+                    <p id="error-msg" class="hidden mt-1.5 text-[11px] text-rose-400 font-medium"></p>
+                </section>
+
+                <!-- Option 2: Sortierte Auswahlliste -->
+                <section class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-3 shadow-sm">
+                    <label for="chord-select" class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
+                        2. Aus Liste wählen
+                    </label>
+                    <div class="flex gap-2">
+                        <select
+                            id="chord-select"
+                            class="flex-1 min-w-0 bg-zinc-950 border border-zinc-700/80 rounded-xl px-3 py-2.5 text-sm font-medium text-white focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+                        >
+                            <!-- Optionen werden dynamisch per JavaScript sortiert eingefügt -->
+                        </select>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Aktuelle Akkord-Anzeige & Audio-Button -->
+            <section class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-3 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                    <div class="flex items-baseline gap-2">
+                        <h2 id="display-chord-name" class="text-2xl font-bold text-white tracking-tight truncate">Gm7</h2>
+                        <span id="display-chord-full" class="text-xs text-zinc-400 truncate">g-Moll-Septakkord</span>
+                    </div>
+                    <p id="display-notes" class="text-xs font-medium text-sky-400 mt-0.5 truncate">Töne: G – Bb – D – F</p>
+                </div>
+                <button
+                    id="play-chord-btn"
+                    type="button"
+                    aria-label="Akkord anhören"
+                    class="flex-shrink-0 flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-gradient-to-b from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 active:scale-95 text-zinc-950 text-xs font-bold shadow-md shadow-amber-500/20 transition"
+                >
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
+                    </svg>
+                    Anhören
+                </button>
+            </section>
+
+            <!-- Klaviatur (2 Oktaven: C3 – B4) -->
+            <section class="flex flex-col gap-1.5">
+                <div class="piano-wrapper">
+                    <div id="piano-keys" class="piano-keys" role="group" aria-label="Klaviatur mit 2 Oktaven">
+                        <!-- Tasten werden per JavaScript generiert -->
+                    </div>
+                </div>
+                <!-- Legende -->
+                <div class="flex items-center justify-between px-1 text-[10px] text-zinc-400">
+                    <div class="flex items-center gap-3">
+                        <span class="flex items-center gap-1">
+                            <span class="w-2.5 h-2.5 rounded-sm bg-amber-500 inline-block"></span>
+                            Grundton
+                        </span>
+                        <span class="flex items-center gap-1">
+                            <span class="w-2.5 h-2.5 rounded-sm bg-sky-500 inline-block"></span>
+                            Akkordton
+                        </span>
+                    </div>
+                    <span>Tippe auf eine Taste für Ton</span>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        /**
+         * Klavierakkord-Finder Logik
+         * Unterstützt 2 Oktaven (C3 bis B4), fehlertolerante Akkord-Eingabe,
+         * sortierte Auswahlliste sowie Piano-Synthesizer via Web Audio API.
+         */
+
+        // --- 1. Musiktheoretische Konstanten ---
+        const NOTE_NAMES_SHARP = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+        const NOTE_NAMES_FLAT  = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+
+        // Mapping für Eingabe-Normalisierung (inkl. deutscher Schreibweise H = B, B = Bb optional nur bei direkter Eingabe)
+        // Standard: Englisch (C, C#, Db, ..., Bb, B). "H" wird automatisch als "B" (dt. H = eng. B) interpretiert.
+        const NOTE_TO_INDEX = {
+            'C': 0,
+            'C#': 1, 'DB': 1,
+            'D': 2,
+            'D#': 3, 'EB': 3,
+            'E': 4, 'FB': 4,
+            'F': 5, 'E#': 5,
+            'F#': 6, 'GB': 6,
+            'G': 7,
+            'G#': 8, 'AB': 8,
+            'A': 9,
+            'A#': 10, 'BB': 10,
+            'B': 11, 'CB': 11, 'H': 11
+        };
+
+        // Bevorzugte Schreibweise (Flat vs Sharp) für lesbare Anzeige
+        const FLAT_ROOTS = new Set([1, 3, 5, 8, 10]); // Db, Eb, F, Ab, Bb
+
+        // Alle gängigen Akkordtypen mit Halbton-Intervallen und deutschen Namen
+        const CHORD_TYPES = [
+            { suffix: '',      label: 'Dur',             intervals: [0, 4, 7],           aliases: ['maj', 'M', 'dur'] },
+            { suffix: 'm',     label: 'Moll',            intervals: [0, 3, 7],           aliases: ['min', '-', 'moll'] },
+            { suffix: '7',     label: 'Septakkord',      intervals: [0, 4, 7, 10],       aliases: ['dom7'] },
+            { suffix: 'maj7',  label: 'großer Septakk.', intervals: [0, 4, 7, 11],       aliases: ['M7', 'Δ7', 'j7'] },
+            { suffix: 'm7',    label: 'Moll-Septakkord', intervals: [0, 3, 7, 10],       aliases: ['min7', '-7'] },
+            { suffix: 'dim',   label: 'vermindert',      intervals: [0, 3, 6],           aliases: ['o', '°'] },
+            { suffix: 'dim7',  label: 'verm. Septakk.',  intervals: [0, 3, 6, 9],        aliases: ['o7', '°7'] },
+            { suffix: 'aug',   label: 'übermäßig',       intervals: [0, 4, 8],           aliases: ['+'] },
+            { suffix: 'sus2',  label: 'sus2',            intervals: [0, 2, 7],           aliases: [] },
+            { suffix: 'sus4',  label: 'sus4',            intervals: [0, 5, 7],           aliases: ['sus'] },
+            { suffix: '6',     label: 'Sextakkord',      intervals: [0, 4, 7, 9],        aliases: ['maj6'] },
+            { suffix: 'm6',    label: 'Moll-Sextakk.',   intervals: [0, 3, 7, 9],        aliases: ['min6', '-6'] },
+            { suffix: '9',     label: 'Nonenakkord',     intervals: [0, 4, 7, 10, 14],   aliases: ['dom9'] },
+            { suffix: 'm9',    label: 'Moll-Nonenakk.',  intervals: [0, 3, 7, 10, 14],   aliases: ['min9', '-9'] },
+            { suffix: 'maj9',  label: 'großer Nonenakk.',intervals: [0, 4, 7, 11, 14],   aliases: ['M9'] },
+            { suffix: 'add9',  label: 'add9',            intervals: [0, 4, 7, 14],       aliases: ['2'] },
+            { suffix: 'm7b5',  label: 'halbvermindert',  intervals: [0, 3, 6, 10],       aliases: ['ø', 'ø7', 'min7b5'] }
+        ];
+
+        // Grundtöne für die sortierte Auswahlliste (inkl. Kreuz- & b-Varianten)
+        const LIST_ROOTS = [
+            'C', 'C#', 'Db', 'D', 'D#', 'Eb', 'E', 'F', 'F#', 'Gb', 'G', 'G#', 'Ab', 'A', 'A#', 'Bb', 'B'
+        ];
+
+        // 2 Oktaven auf der Klaviatur: C3 (MIDI 48) bis B4 (MIDI 71)
+        const START_MIDI = 48; // C3
+        const END_MIDI   = 71; // B4
+
+        // Aktueller Zustand
+        let currentChordMidis = [];
+        let audioCtx = null;
+
+        // DOM-Elemente
+        const chordForm       = document.getElementById('chord-form');
+        const chordInput      = document.getElementById('chord-input');
+        const chordSelect     = document.getElementById('chord-select');
+        const errorMsg        = document.getElementById('error-msg');
+        const displayName     = document.getElementById('display-chord-name');
+        const displayFull     = document.getElementById('display-chord-full');
+        const displayNotes    = document.getElementById('display-notes');
+        const playChordBtn    = document.getElementById('play-chord-btn');
+        const pianoKeysEl     = document.getElementById('piano-keys');
+
+        // --- 2. Web Audio API (einfacher Piano-Synthesizer) ---
+        function getAudioContext() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) {
+                    audioCtx = new AudioContextClass();
+                }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            return audioCtx;
+        }
+
+        function midiToFreq(midi) {
+            return 440 * Math.pow(2, (midi - 69) / 12);
+        }
+
+        function playTone(midi, delay = 0, duration = 1.35) {
+            try {
+                const ctx = getAudioContext();
+                if (!ctx) return;
+
+                const now = ctx.currentTime + delay;
+                const freq = midiToFreq(midi);
+
+                // Hauptoszillator (warmes Dreieck) + leichter Oberton (Sinus)
+                const osc1 = ctx.createOscillator();
+                const osc2 = ctx.createOscillator();
+                const gain = ctx.createGain();
+
+                osc1.type = 'triangle';
+                osc1.frequency.setValueAtTime(freq, now);
+
+                osc2.type = 'sine';
+                osc2.frequency.setValueAtTime(freq * 2, now);
+
+                const gain2 = ctx.createGain();
+                gain2.gain.setValueAtTime(0.18, now);
+
+                // Piano-ähnliche Hüllkurve (schneller Attack, sanfter Ausklang)
+                gain.gain.setValueAtTime(0.0001, now);
+                gain.gain.exponentialRampToValueAtTime(0.24, now + 0.015);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+                osc1.connect(gain);
+                osc2.connect(gain2);
+                gain2.connect(gain);
+                gain.connect(ctx.destination);
+
+                osc1.start(now);
+                osc2.start(now);
+                osc1.stop(now + duration + 0.05);
+                osc2.stop(now + duration + 0.05);
+            } catch (err) {
+                console.warn('Audio konnte nicht abgespielt werden:', err);
+            }
+        }
+
+        function playCurrentChord() {
+            if (!currentChordMidis.length) return;
+            currentChordMidis.forEach((midi, idx) => {
+                // Leichtes Arpeggio-Timing (25ms Versatz) klingt natürlicher wie auf einem Klavier
+                playTone(midi, idx * 0.025, 1.5);
+            });
+        }
+
+        // --- 3. Klaviatur dynamisch erzeugen ---
+        function buildPiano() {
+            pianoKeysEl.innerHTML = '';
+            const whiteKeys = [];
+            let whiteIndex = 0;
+            const totalWhiteKeys = 14; // 2 Oktaven à 7 weiße Tasten
+
+            // Schwarze Tasten-Definitionen: Halbtonindex innerhalb einer Oktave
+            const isBlack = (midi) => [1, 3, 6, 8, 10].includes(midi % 12);
+
+            for (let midi = START_MIDI; midi <= END_MIDI; midi++) {
+                const noteIndex = midi % 12;
+                const noteName = NOTE_NAMES_SHARP[noteIndex];
+
+                const keyBtn = document.createElement('button');
+                keyBtn.type = 'button';
+                keyBtn.dataset.midi = midi;
+                keyBtn.setAttribute('aria-label', noteName);
+
+                const label = document.createElement('span');
+                label.className = 'key-label';
+                label.textContent = noteName;
+                keyBtn.appendChild(label);
+
+                keyBtn.addEventListener('click', () => {
+                    playTone(midi, 0, 1.0);
+                });
+
+                if (isBlack(midi)) {
+                    keyBtn.className = 'key-black';
+                    // Position exakt zwischen der vorherigen und nächsten weißen Taste
+                    const leftPercent = ((whiteIndex) / totalWhiteKeys) * 100 - 2.6;
+                    keyBtn.style.left = `${leftPercent}%`;
+                    pianoKeysEl.appendChild(keyBtn);
+                } else {
+                    keyBtn.className = 'key-white';
+                    whiteKeys.push(keyBtn);
+                    pianoKeysEl.appendChild(keyBtn);
+                    whiteIndex++;
+                }
+            }
+        }
+
+        // --- 4. Sortierte Auswahlliste befüllen ---
+        function populateChordSelect() {
+            chordSelect.innerHTML = '';
+            LIST_ROOTS.forEach(root => {
+                const optGroup = document.createElement('optgroup');
+                optGroup.label = `Grundton ${root}`;
+                CHORD_TYPES.forEach(type => {
+                    const option = document.createElement('option');
+                    const chordSymbol = `${root}${type.suffix}`;
+                    option.value = chordSymbol;
+                    option.textContent = `${chordSymbol} — ${type.label}`;
+                    optGroup.appendChild(option);
+                });
+                chordSelect.appendChild(optGroup);
+            });
+        }
+
+        // --- 5. Akkord-Parser (fehlertolerant, inkl. Slash-Chords wie C/E) ---
+        function parseChord(rawInput) {
+            if (!rawInput || typeof rawInput !== 'string') return null;
+
+            // Leerzeichen entfernen & Slash-Chord trennen (z.B. "C/E")
+            const cleaned = rawInput.trim().replace(/\s+/g, '');
+            if (!cleaned) return null;
+
+            const [mainPart, bassPart] = cleaned.split('/');
+
+            // Grundton extrahieren: Erster Buchstabe (A-G oder H) + optional # oder b
+            const rootMatch = mainPart.match(/^([A-Ga-gHh])([#bB♯♭]?)(.*)$/);
+            if (!rootMatch) return null;
+
+            const letter = rootMatch[1].toUpperCase();
+            let accidental = rootMatch[2];
+            if (accidental === '♯') accidental = '#';
+            if (accidental === '♭' || accidental === 'B') accidental = 'b';
+
+            const rawRootKey = (letter + accidental).toUpperCase();
+            const rootIndex = NOTE_TO_INDEX[rawRootKey];
+            if (rootIndex === undefined) return null;
+
+            // Akkordtyp (Suffix) abgleichen
+            const rawSuffix = rootMatch[3];
+            let matchedType = null;
+
+            // Exakter Match (Groß-/Kleinschreibung bei M/m beachten)
+            matchedType = CHORD_TYPES.find(t =>
+                t.suffix === rawSuffix || t.aliases.includes(rawSuffix)
+            );
+
+            // Falls nicht gefunden: Fall-insensitive Suche
+            if (!matchedType) {
+                const lowerSuffix = rawSuffix.toLowerCase();
+                matchedType = CHORD_TYPES.find(t =>
+                    t.suffix.toLowerCase() === lowerSuffix ||
+                    t.aliases.some(a => a.toLowerCase() === lowerSuffix)
+                );
+            }
+
+            if (!matchedType) return null;
+
+            // Optionaler Basston bei Slash-Chord (z.B. C/E)
+            let bassIndex = null;
+            let bassDisplay = '';
+            if (bassPart) {
+                const bassMatch = bassPart.match(/^([A-Ga-gHh])([#bB♯♭]?)$/);
+                if (!bassMatch) return null;
+                let bAcc = bassMatch[2];
+                if (bAcc === '♯') bAcc = '#';
+                if (bAcc === '♭' || bAcc === 'B') bAcc = 'b';
+                const bKey = (bassMatch[1].toUpperCase() + bAcc).toUpperCase();
+                if (NOTE_TO_INDEX[bKey] === undefined) return null;
+                bassIndex = NOTE_TO_INDEX[bKey];
+                bassDisplay = bassMatch[1].toUpperCase() + bAcc;
+            }
+
+            // Schöne Anzeige-Schreibweise für den Grundton
+            const displayRoot = (letter === 'H' ? 'B' : letter) + accidental;
+            const useFlat = accidental === 'b' || (accidental === '' && FLAT_ROOTS.has(rootIndex));
+            const notePalette = useFlat ? NOTE_NAMES_FLAT : NOTE_NAMES_SHARP;
+
+            const chordSymbol = `${displayRoot}${matchedType.suffix}${bassDisplay ? '/' + bassDisplay : ''}`;
+            const fullName = `${displayRoot} ${matchedType.label}${bassDisplay ? ' über ' + bassDisplay : ''}`;
+
+            return {
+                symbol: chordSymbol,
+                fullName,
+                rootIndex,
+                bassIndex,
+                intervals: matchedType.intervals,
+                notePalette
+            };
+        }
+
+        // --- 6. Akkord auf der Klaviatur markieren ---
+        function displayChord(rawChord, syncSelect = false) {
+            const parsed = parseChord(rawChord);
+
+            if (!parsed) {
+                errorMsg.textContent = `Akkord "${rawChord}" wurde nicht erkannt. Beispiel: Gm7, F#maj7, C/E`;
+                errorMsg.classList.remove('hidden');
+                return;
+            }
+
+            errorMsg.classList.add('hidden');
+
+            // Töne in die 2 sichtbaren Oktaven (C3=48 bis B4=71) mappen
+            const baseMidi = START_MIDI + parsed.rootIndex;
+            let midis = parsed.intervals.map(interval => baseMidi + interval);
+
+            // Falls Töne über B4 (71) hinausgehen (z.B. 9er-Akkorde), um eine Oktave nach unten legen
+            midis = midis.map(m => (m > END_MIDI ? m - 12 : m));
+
+            // Falls Slash-Chord: Basston als tiefste Note setzen
+            if (parsed.bassIndex !== null) {
+                const bassMidi = START_MIDI + parsed.bassIndex;
+                midis = [bassMidi, ...midis.filter(m => (m % 12) !== parsed.bassIndex)];
+            }
+
+            // Doppelte MIDI-Nummern entfernen und sortieren
+            midis = [...new Set(midis)].sort((a, b) => a - b);
+            currentChordMidis = midis;
+
+            // Alle Tasten zurücksetzen und passende Tasten einfärben
+            const activeSet = new Set(midis);
+            const rootNoteClass = parsed.bassIndex !== null ? parsed.bassIndex : parsed.rootIndex;
+
+            pianoKeysEl.querySelectorAll('button').forEach(btn => {
+                const midi = parseInt(btn.dataset.midi, 10);
+                btn.classList.remove('active-chord', 'active-root');
+
+                if (activeSet.has(midi)) {
+                    if (midi === midis[0] && (midi % 12) === rootNoteClass) {
+                        btn.classList.add('active-root');
+                    } else if ((midi % 12) === parsed.rootIndex) {
+                        btn.classList.add('active-root');
+                    } else {
+                        btn.classList.add('active-chord');
+                    }
+                }
+            });
+
+            // Text-Anzeige aktualisieren
+            const noteNames = midis.map(m => parsed.notePalette[m % 12]);
+            displayName.textContent = parsed.symbol;
+            displayFull.textContent = parsed.fullName;
+            displayNotes.textContent = `Töne: ${noteNames.join(' – ')}`;
+
+            // Auswahlliste synchronisieren, falls über Texteingabe gesucht wurde
+            if (syncSelect) {
+                const matchingOption = Array.from(chordSelect.options).find(
+                    opt => opt.value.toLowerCase() === parsed.symbol.toLowerCase()
+                );
+                if (matchingOption) {
+                    chordSelect.value = matchingOption.value;
+                }
+            }
+        }
+
+        // --- 7. Event-Listener ---
+        chordForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            displayChord(chordInput.value, true);
+        });
+
+        chordSelect.addEventListener('change', () => {
+            const selected = chordSelect.value;
+            chordInput.value = selected;
+            displayChord(selected, false);
+        });
+
+        playChordBtn.addEventListener('click', () => {
+            playCurrentChord();
+        });
+
+        // --- 8. Initialisierung beim Laden ---
+        window.addEventListener('DOMContentLoaded', () => {
+            buildPiano();
+            populateChordSelect();
+            // Startakkord: Gm7 (wie im Beispiel)
+            const initialChord = 'Gm7';
+            chordInput.value = initialChord;
+            chordSelect.value = initialChord;
+            displayChord(initialChord, true);
+        });
+    </script>
+</body>
+</html>
