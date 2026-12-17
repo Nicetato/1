@@ -181,90 +181,137 @@
             -moz-appearance: none;
             appearance: none;
         }
+
+        /* Metronom Range-Slider Styling */
+        input[type="range"].bpm-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            background: #27272a;
+            height: 6px;
+            border-radius: 9999px;
+            outline: none;
+        }
+        input[type="range"].bpm-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 9999px;
+            background: #f59e0b;
+            cursor: pointer;
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.25);
+            border: 2px solid #18181b;
+        }
+        input[type="range"].bpm-slider::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 9999px;
+            background: #f59e0b;
+            cursor: pointer;
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.25);
+            border: 2px solid #18181b;
+        }
+
+        /* Beat-Anzeige Animation */
+        .beat-dot {
+            transition: transform 0.08s ease, background-color 0.08s ease, box-shadow 0.08s ease;
+        }
+        .beat-dot.active-accent {
+            background-color: #f59e0b;
+            transform: scale(1.28);
+            box-shadow: 0 0 10px rgba(245, 158, 11, 0.85);
+        }
+        .beat-dot.active-beat {
+            background-color: #38bdf8;
+            transform: scale(1.18);
+            box-shadow: 0 0 8px rgba(56, 189, 248, 0.75);
+        }
     </style>
 </head>
 <body>
     <!-- Hauptcontainer im iPhone-6-Format (375x667) -->
     <div class="app-shell">
         <!-- Header -->
-        <header class="px-4 pt-4 pb-2 flex items-center justify-between border-b border-zinc-800/80">
-            <div class="flex items-center gap-2.5">
-                <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center shadow-lg shadow-amber-500/20">
+        <header class="px-3.5 pt-3 pb-2 flex items-center justify-between border-b border-zinc-800/80 flex-shrink-0">
+            <div class="flex items-center gap-2">
+                <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center shadow-lg shadow-amber-500/20">
                     <!-- Inline SVG Piano-Icon -->
-                    <svg class="w-5 h-5 text-zinc-950" viewBox="0 0 24 24" fill="currentColor">
+                    <svg class="w-4 h-4 text-zinc-950" viewBox="0 0 24 24" fill="currentColor">
                         <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16h-3v-5h1V5h2v14zm-5 0h-4v-5h1V5h2v9h1v5zM5 19V5h2v9h1v5H5z"/>
                     </svg>
                 </div>
                 <div>
-                    <h1 class="text-base font-bold leading-tight text-white">Klavierakkord-Finder</h1>
-                    <p class="text-[11px] text-zinc-400">Eingeben oder auswählen</p>
+                    <h1 class="text-sm font-bold leading-tight text-white">Klavierakkord-Finder</h1>
+                    <p class="text-[10px] text-zinc-400">Akkorde &amp; Metronom</p>
                 </div>
             </div>
-            <span class="text-[10px] font-semibold px-2 py-1 rounded-full bg-zinc-800 text-zinc-300 border border-zinc-700/70">2 Oktaven</span>
+            <!-- Kompakter Status-Chip / Live-Metronom-Anzeige -->
+            <button id="header-metro-badge" type="button" class="text-[10px] font-semibold px-2 py-1 rounded-full bg-zinc-800 text-zinc-300 border border-zinc-700/70 flex items-center gap-1.5 transition hover:border-amber-500/50">
+                <span id="header-metro-dot" class="w-1.5 h-1.5 rounded-full bg-zinc-500"></span>
+                <span id="header-metro-bpm">100 BPM</span>
+            </button>
         </header>
 
         <!-- Inhaltsbereich -->
-        <main class="flex-1 flex flex-col justify-between px-4 py-3 gap-3 overflow-y-auto">
+        <main class="flex-1 flex flex-col justify-between px-3.5 py-2.5 gap-2 overflow-hidden">
             <!-- Steuerungs-Karten (Option 1 & Option 2) -->
-            <div class="flex flex-col gap-2.5">
+            <div class="flex flex-col gap-2">
                 <!-- Option 1: Texteingabe -->
-                <section class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-3 shadow-sm">
-                    <label for="chord-input" class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
+                <section class="bg-zinc-900/90 border border-zinc-800 rounded-xl p-2.5 shadow-sm">
+                    <label for="chord-input" class="block text-[10px] font-semibold uppercase tracking-wider text-zinc-400 mb-1">
                         1. Akkord eingeben
                     </label>
-                    <form id="chord-form" class="flex gap-2">
+                    <form id="chord-form" class="flex gap-1.5">
                         <input
                             type="text"
                             id="chord-input"
-                            placeholder="z.B. Gm7, F#maj7, C/E"
+                            placeholder="z.B. Gm7, Fsus6, C/E"
                             autocomplete="off"
                             autocorrect="off"
                             spellcheck="false"
-                            class="flex-1 min-w-0 bg-zinc-950 border border-zinc-700/80 rounded-xl px-3 py-2.5 text-sm font-medium text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-transparent"
+                            class="flex-1 min-w-0 bg-zinc-950 border border-zinc-700/80 rounded-lg px-2.5 py-2 text-xs font-medium text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-transparent"
                         />
                         <button
                             type="submit"
-                            class="px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-95 text-white text-sm font-semibold transition shadow-md shadow-sky-500/20 whitespace-nowrap"
+                            class="px-3 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 active:scale-95 text-white text-xs font-semibold transition shadow-md shadow-sky-500/20 whitespace-nowrap"
                         >
                             Anzeigen
                         </button>
                     </form>
                     <!-- Fehlermeldung / Hinweis -->
-                    <p id="error-msg" class="hidden mt-1.5 text-[11px] text-rose-400 font-medium"></p>
+                    <p id="error-msg" class="hidden mt-1 text-[10px] text-rose-400 font-medium"></p>
                 </section>
 
                 <!-- Option 2: Sortierte Auswahlliste -->
-                <section class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-3 shadow-sm">
-                    <label for="chord-select" class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
+                <section class="bg-zinc-900/90 border border-zinc-800 rounded-xl p-2.5 shadow-sm">
+                    <label for="chord-select" class="block text-[10px] font-semibold uppercase tracking-wider text-zinc-400 mb-1">
                         2. Aus Liste wählen
                     </label>
-                    <div class="flex gap-2">
-                        <select
-                            id="chord-select"
-                            class="flex-1 min-w-0 bg-zinc-950 border border-zinc-700/80 rounded-xl px-3 py-2.5 text-sm font-medium text-white focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent"
-                        >
-                            <!-- Optionen werden dynamisch per JavaScript sortiert eingefügt -->
-                        </select>
-                    </div>
+                    <select
+                        id="chord-select"
+                        class="w-full bg-zinc-950 border border-zinc-700/80 rounded-lg px-2.5 py-2 text-xs font-medium text-white focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+                    >
+                        <!-- Optionen werden dynamisch per JavaScript sortiert eingefügt -->
+                    </select>
                 </section>
             </div>
 
             <!-- Aktuelle Akkord-Anzeige & Audio-Button -->
-            <section class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-3 flex items-center justify-between gap-2">
+            <section class="bg-zinc-900/90 border border-zinc-800 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
                 <div class="min-w-0">
                     <div class="flex items-baseline gap-2">
-                        <h2 id="display-chord-name" class="text-2xl font-bold text-white tracking-tight truncate">Gm7</h2>
-                        <span id="display-chord-full" class="text-xs text-zinc-400 truncate">g-Moll-Septakkord</span>
+                        <h2 id="display-chord-name" class="text-xl font-bold text-white tracking-tight truncate">Gm7</h2>
+                        <span id="display-chord-full" class="text-[11px] text-zinc-400 truncate">g-Moll-Septakkord</span>
                     </div>
-                    <p id="display-notes" class="text-xs font-medium text-sky-400 mt-0.5 truncate">Töne: G – Bb – D – F</p>
+                    <p id="display-notes" class="text-[11px] font-medium text-sky-400 truncate">Töne: G – Bb – D – F</p>
                 </div>
                 <button
                     id="play-chord-btn"
                     type="button"
                     aria-label="Akkord anhören"
-                    class="flex-shrink-0 flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-gradient-to-b from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 active:scale-95 text-zinc-950 text-xs font-bold shadow-md shadow-amber-500/20 transition"
+                    class="flex-shrink-0 flex items-center gap-1 px-3 py-2 rounded-lg bg-gradient-to-b from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 active:scale-95 text-zinc-950 text-[11px] font-bold shadow-md shadow-amber-500/20 transition"
                 >
-                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
                         <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
                     </svg>
                     Anhören
@@ -272,25 +319,109 @@
             </section>
 
             <!-- Klaviatur (2 Oktaven: C3 – B4) -->
-            <section class="flex flex-col gap-1.5">
-                <div class="piano-wrapper">
+            <section class="flex flex-col gap-1">
+                <div class="piano-wrapper" style="height: 158px;">
                     <div id="piano-keys" class="piano-keys" role="group" aria-label="Klaviatur mit 2 Oktaven">
                         <!-- Tasten werden per JavaScript generiert -->
                     </div>
                 </div>
                 <!-- Legende -->
-                <div class="flex items-center justify-between px-1 text-[10px] text-zinc-400">
-                    <div class="flex items-center gap-3">
+                <div class="flex items-center justify-between px-0.5 text-[10px] text-zinc-400">
+                    <div class="flex items-center gap-2.5">
                         <span class="flex items-center gap-1">
-                            <span class="w-2.5 h-2.5 rounded-sm bg-amber-500 inline-block"></span>
+                            <span class="w-2 h-2 rounded-sm bg-amber-500 inline-block"></span>
                             Grundton
                         </span>
                         <span class="flex items-center gap-1">
-                            <span class="w-2.5 h-2.5 rounded-sm bg-sky-500 inline-block"></span>
+                            <span class="w-2 h-2 rounded-sm bg-sky-500 inline-block"></span>
                             Akkordton
                         </span>
                     </div>
-                    <span>Tippe auf eine Taste für Ton</span>
+                    <span>Tippe auf eine Taste</span>
+                </div>
+            </section>
+
+            <!-- Integriertes Metronom Panel -->
+            <section class="bg-zinc-900/95 border border-zinc-800 rounded-xl p-2.5 shadow-sm flex flex-col gap-2">
+                <!-- Obere Zeile: Titel, Beat-Punkte & Taktart -->
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">Metronom</span>
+                        <!-- Visuelle Beat-Anzeige -->
+                        <div id="beat-indicators" class="flex items-center gap-1.5" aria-label="Takt-Anzeige">
+                            <!-- Punkte werden dynamisch per JS erzeugt -->
+                        </div>
+                    </div>
+                    <select
+                        id="metro-meter"
+                        aria-label="Taktart"
+                        class="bg-zinc-950 border border-zinc-700/80 rounded-lg px-2 py-1 text-[11px] font-semibold text-zinc-200 focus:outline-none focus:ring-1 focus:ring-amber-500"
+                        style="padding-right: 1.65rem; background-position: right 0.35rem center;"
+                    >
+                        <option value="2">2/4</option>
+                        <option value="3">3/4</option>
+                        <option value="4" selected>4/4</option>
+                        <option value="6">6/8</option>
+                    </select>
+                </div>
+
+                <!-- Mittlere Zeile: Minus, Slider, Plus, BPM-Anzeige -->
+                <div class="flex items-center gap-2">
+                    <button
+                        id="bpm-minus"
+                        type="button"
+                        aria-label="Tempo verringern"
+                        class="w-7 h-7 rounded-lg bg-zinc-800 hover:bg-zinc-700 active:scale-95 text-zinc-100 text-sm font-bold flex items-center justify-center border border-zinc-700/80 transition flex-shrink-0"
+                    >−</button>
+
+                    <div class="flex-1 flex flex-col gap-0.5 min-w-0">
+                        <input
+                            id="bpm-slider"
+                            type="range"
+                            min="40"
+                            max="220"
+                            value="100"
+                            aria-label="Tempo in BPM"
+                            class="bpm-slider w-full"
+                        />
+                    </div>
+
+                    <button
+                        id="bpm-plus"
+                        type="button"
+                        aria-label="Tempo erhöhen"
+                        class="w-7 h-7 rounded-lg bg-zinc-800 hover:bg-zinc-700 active:scale-95 text-zinc-100 text-sm font-bold flex items-center justify-center border border-zinc-700/80 transition flex-shrink-0"
+                    >+</button>
+
+                    <div class="w-12 text-right flex-shrink-0">
+                        <span id="bpm-display" class="text-base font-bold text-amber-400 leading-none tabular-nums">100</span>
+                        <span class="block text-[9px] text-zinc-500 font-semibold leading-none mt-0.5">BPM</span>
+                    </div>
+                </div>
+
+                <!-- Untere Zeile: Start/Stop & Tap-Tempo -->
+                <div class="flex gap-2">
+                    <button
+                        id="metro-toggle-btn"
+                        type="button"
+                        class="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg bg-gradient-to-b from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 active:scale-[0.98] text-zinc-950 text-xs font-bold shadow-md shadow-amber-500/15 transition"
+                    >
+                        <svg id="metro-icon-play" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M8 5v14l11-7z"/>
+                        </svg>
+                        <svg id="metro-icon-stop" class="w-3.5 h-3.5 hidden" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M6 6h12v12H6z"/>
+                        </svg>
+                        <span id="metro-toggle-label">Start</span>
+                    </button>
+
+                    <button
+                        id="metro-tap-btn"
+                        type="button"
+                        class="px-4 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 active:scale-95 text-zinc-100 text-xs font-semibold border border-zinc-700/80 transition whitespace-nowrap"
+                    >
+                        Tap Tempo
+                    </button>
                 </div>
             </section>
         </main>
@@ -298,9 +429,9 @@
 
     <script>
         /**
-         * Klavierakkord-Finder Logik
-         * Unterstützt 2 Oktaven (C3 bis B4), fehlertolerante Akkord-Eingabe,
-         * sortierte Auswahlliste sowie Piano-Synthesizer via Web Audio API.
+         * Klavierakkord-Finder & Metronom Logik
+         * Unterstützt 2 Oktaven (C3 bis B4), fehlertolerante Akkord-Eingabe (inkl. sus4(add6), sus2(add6), sus6, add9),
+         * sortierte Auswahlliste, Piano-Synthesizer & präzises Web Audio API Metronom.
          */
 
         // --- 1. Musiktheoretische Konstanten ---
@@ -329,23 +460,25 @@
 
         // Alle gängigen Akkordtypen mit Halbton-Intervallen und deutschen Namen
         const CHORD_TYPES = [
-            { suffix: '',      label: 'Dur',             intervals: [0, 4, 7],           aliases: ['maj', 'M', 'dur'] },
-            { suffix: 'm',     label: 'Moll',            intervals: [0, 3, 7],           aliases: ['min', '-', 'moll'] },
-            { suffix: '7',     label: 'Septakkord',      intervals: [0, 4, 7, 10],       aliases: ['dom7'] },
-            { suffix: 'maj7',  label: 'großer Septakk.', intervals: [0, 4, 7, 11],       aliases: ['M7', 'Δ7', 'j7'] },
-            { suffix: 'm7',    label: 'Moll-Septakkord', intervals: [0, 3, 7, 10],       aliases: ['min7', '-7'] },
-            { suffix: 'dim',   label: 'vermindert',      intervals: [0, 3, 6],           aliases: ['o', '°'] },
-            { suffix: 'dim7',  label: 'verm. Septakk.',  intervals: [0, 3, 6, 9],        aliases: ['o7', '°7'] },
-            { suffix: 'aug',   label: 'übermäßig',       intervals: [0, 4, 8],           aliases: ['+'] },
-            { suffix: 'sus2',  label: 'sus2',            intervals: [0, 2, 7],           aliases: [] },
-            { suffix: 'sus4',  label: 'sus4',            intervals: [0, 5, 7],           aliases: ['sus'] },
-            { suffix: '6',     label: 'Sextakkord',      intervals: [0, 4, 7, 9],        aliases: ['maj6'] },
-            { suffix: 'm6',    label: 'Moll-Sextakk.',   intervals: [0, 3, 7, 9],        aliases: ['min6', '-6'] },
-            { suffix: '9',     label: 'Nonenakkord',     intervals: [0, 4, 7, 10, 14],   aliases: ['dom9'] },
-            { suffix: 'm9',    label: 'Moll-Nonenakk.',  intervals: [0, 3, 7, 10, 14],   aliases: ['min9', '-9'] },
-            { suffix: 'maj9',  label: 'großer Nonenakk.',intervals: [0, 4, 7, 11, 14],   aliases: ['M9'] },
-            { suffix: 'add9',  label: 'add9',            intervals: [0, 4, 7, 14],       aliases: ['2'] },
-            { suffix: 'm7b5',  label: 'halbvermindert',  intervals: [0, 3, 6, 10],       aliases: ['ø', 'ø7', 'min7b5'] }
+            { suffix: '',          label: 'Dur',             intervals: [0, 4, 7],           aliases: ['maj', 'M', 'dur'] },
+            { suffix: 'm',         label: 'Moll',            intervals: [0, 3, 7],           aliases: ['min', '-', 'moll'] },
+            { suffix: '7',         label: 'Septakkord',      intervals: [0, 4, 7, 10],       aliases: ['dom7'] },
+            { suffix: 'maj7',      label: 'großer Septakk.', intervals: [0, 4, 7, 11],       aliases: ['M7', 'Δ7', 'j7'] },
+            { suffix: 'm7',        label: 'Moll-Septakkord', intervals: [0, 3, 7, 10],       aliases: ['min7', '-7'] },
+            { suffix: 'dim',       label: 'vermindert',      intervals: [0, 3, 6],           aliases: ['o', '°'] },
+            { suffix: 'dim7',      label: 'verm. Septakk.',  intervals: [0, 3, 6, 9],        aliases: ['o7', '°7'] },
+            { suffix: 'aug',       label: 'übermäßig',       intervals: [0, 4, 8],           aliases: ['+'] },
+            { suffix: 'sus2',      label: 'sus2',            intervals: [0, 2, 7],           aliases: [] },
+            { suffix: 'sus4',      label: 'sus4',            intervals: [0, 5, 7],           aliases: ['sus'] },
+            { suffix: 'sus2(add6)',label: 'sus2 mit Sexte',  intervals: [0, 2, 7, 9],        aliases: ['sus2add6', '6sus2', 'sus2(6)'] },
+            { suffix: 'sus4(add6)',label: 'sus4 mit Sexte',  intervals: [0, 5, 7, 9],        aliases: ['sus6', 'sus4add6', '6sus4', 'sus4(6)'] },
+            { suffix: '6',         label: 'Sextakkord',      intervals: [0, 4, 7, 9],        aliases: ['maj6'] },
+            { suffix: 'm6',        label: 'Moll-Sextakk.',   intervals: [0, 3, 7, 9],        aliases: ['min6', '-6'] },
+            { suffix: '9',         label: 'Nonenakkord',     intervals: [0, 4, 7, 10, 14],   aliases: ['dom9'] },
+            { suffix: 'm9',        label: 'Moll-Nonenakk.',  intervals: [0, 3, 7, 10, 14],   aliases: ['min9', '-9'] },
+            { suffix: 'maj9',      label: 'großer Nonenakk.',intervals: [0, 4, 7, 11, 14],   aliases: ['M9'] },
+            { suffix: 'add9',      label: 'add9',            intervals: [0, 4, 7, 14],       aliases: ['2'] },
+            { suffix: 'm7b5',      label: 'halbvermindert',  intervals: [0, 3, 6, 10],       aliases: ['ø', 'ø7', 'min7b5'] }
         ];
 
         // Grundtöne für die sortierte Auswahlliste (inkl. Kreuz- & b-Varianten)
@@ -656,10 +789,194 @@
             playCurrentChord();
         });
 
+        // --- 7b. Integriertes Metronom (Web Audio API Scheduling) ---
+        const bpmSlider       = document.getElementById('bpm-slider');
+        const bpmDisplay      = document.getElementById('bpm-display');
+        const bpmMinusBtn     = document.getElementById('bpm-minus');
+        const bpmPlusBtn      = document.getElementById('bpm-plus');
+        const metroMeterEl    = document.getElementById('metro-meter');
+        const metroToggleBtn  = document.getElementById('metro-toggle-btn');
+        const metroToggleLbl  = document.getElementById('metro-toggle-label');
+        const metroIconPlay   = document.getElementById('metro-icon-play');
+        const metroIconStop   = document.getElementById('metro-icon-stop');
+        const metroTapBtn     = document.getElementById('metro-tap-btn');
+        const beatIndicators  = document.getElementById('beat-indicators');
+        const headerMetroBpm  = document.getElementById('header-metro-bpm');
+        const headerMetroDot  = document.getElementById('header-metro-dot');
+        const headerMetroBadge = document.getElementById('header-metro-badge');
+
+        let metroBpm = 100;
+        let metroBeatsPerBar = 4;
+        let metroIsPlaying = false;
+        let metroCurrentBeat = 0;
+        let metroNextNoteTime = 0;
+        let metroTimerId = null;
+        let tapTimes = [];
+
+        const LOOKAHEAD_MS = 25.0;       // Scheduler-Intervall in ms
+        const SCHEDULE_AHEAD_SEC = 0.12; // Vorlaufzeit für präzises Audio-Timing
+
+        function renderBeatIndicators() {
+            beatIndicators.innerHTML = '';
+            for (let i = 0; i < metroBeatsPerBar; i++) {
+                const dot = document.createElement('span');
+                dot.className = 'beat-dot w-2.5 h-2.5 rounded-full bg-zinc-700 inline-block';
+                dot.dataset.beat = i;
+                beatIndicators.appendChild(dot);
+            }
+        }
+
+        function setBpm(value) {
+            const clamped = Math.max(40, Math.min(220, Math.round(value)));
+            metroBpm = clamped;
+            bpmSlider.value = clamped;
+            bpmDisplay.textContent = clamped;
+            headerMetroBpm.textContent = `${clamped} BPM`;
+        }
+
+        function scheduleClickSound(beatIndex, time) {
+            const ctx = getAudioContext();
+            if (!ctx) return;
+
+            const isAccent = beatIndex === 0;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+
+            // Kurzer, knackiger Holz-/Click-Ton (1. Schlag höher & lauter betont)
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(isAccent ? 1200 : 800, time);
+            osc.frequency.exponentialRampToValueAtTime(isAccent ? 520 : 360, time + 0.035);
+
+            gain.gain.setValueAtTime(0.0001, time);
+            gain.gain.exponentialRampToValueAtTime(isAccent ? 0.55 : 0.32, time + 0.004);
+            gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.055);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+
+            osc.start(time);
+            osc.stop(time + 0.06);
+
+            // Visuelles Aufleuchten exakt synchron zum Audiotiming
+            const delayMs = Math.max(0, (time - ctx.currentTime) * 1000);
+            window.setTimeout(() => {
+                if (!metroIsPlaying) return;
+                highlightBeatDot(beatIndex);
+            }, delayMs);
+        }
+
+        function highlightBeatDot(beatIndex) {
+            const dots = beatIndicators.querySelectorAll('.beat-dot');
+            dots.forEach((dot, idx) => {
+                dot.classList.remove('active-accent', 'active-beat');
+                if (idx === beatIndex) {
+                    dot.classList.add(idx === 0 ? 'active-accent' : 'active-beat');
+                }
+            });
+            headerMetroDot.className = beatIndex === 0
+                ? 'w-1.5 h-1.5 rounded-full bg-amber-400 shadow-[0_0_6px_#f59e0b]'
+                : 'w-1.5 h-1.5 rounded-full bg-sky-400 shadow-[0_0_6px_#38bdf8]';
+        }
+
+        function metroScheduler() {
+            const ctx = getAudioContext();
+            if (!ctx || !metroIsPlaying) return;
+
+            while (metroNextNoteTime < ctx.currentTime + SCHEDULE_AHEAD_SEC) {
+                scheduleClickSound(metroCurrentBeat, metroNextNoteTime);
+
+                // Bei 6/8 zählen wir punktierte/Achtel-Schläge doppelt so schnell für ein flüssiges Feeling
+                const secondsPerBeat = (metroBeatsPerBar === 6)
+                    ? (60.0 / metroBpm) / 2
+                    : (60.0 / metroBpm);
+
+                metroNextNoteTime += secondsPerBeat;
+                metroCurrentBeat = (metroCurrentBeat + 1) % metroBeatsPerBar;
+            }
+            metroTimerId = window.setTimeout(metroScheduler, LOOKAHEAD_MS);
+        }
+
+        function startMetronome() {
+            const ctx = getAudioContext();
+            if (!ctx) return;
+            metroIsPlaying = true;
+            metroCurrentBeat = 0;
+            metroNextNoteTime = ctx.currentTime + 0.04;
+            metroToggleLbl.textContent = 'Stop';
+            metroIconPlay.classList.add('hidden');
+            metroIconStop.classList.remove('hidden');
+            metroToggleBtn.classList.remove('from-amber-400', 'to-amber-500', 'hover:from-amber-300', 'hover:to-amber-400', 'text-zinc-950');
+            metroToggleBtn.classList.add('from-rose-500', 'to-rose-600', 'hover:from-rose-400', 'hover:to-rose-500', 'text-white');
+            metroScheduler();
+        }
+
+        function stopMetronome() {
+            metroIsPlaying = false;
+            if (metroTimerId) {
+                clearTimeout(metroTimerId);
+                metroTimerId = null;
+            }
+            metroToggleLbl.textContent = 'Start';
+            metroIconPlay.classList.remove('hidden');
+            metroIconStop.classList.add('hidden');
+            metroToggleBtn.classList.remove('from-rose-500', 'to-rose-600', 'hover:from-rose-400', 'hover:to-rose-500', 'text-white');
+            metroToggleBtn.classList.add('from-amber-400', 'to-amber-500', 'hover:from-amber-300', 'hover:to-amber-400', 'text-zinc-950');
+
+            beatIndicators.querySelectorAll('.beat-dot').forEach(dot => {
+                dot.classList.remove('active-accent', 'active-beat');
+            });
+            headerMetroDot.className = 'w-1.5 h-1.5 rounded-full bg-zinc-500';
+        }
+
+        function toggleMetronome() {
+            if (metroIsPlaying) {
+                stopMetronome();
+            } else {
+                startMetronome();
+            }
+        }
+
+        function handleTapTempo() {
+            const now = performance.now();
+            // Reset bei Pause > 2 Sekunden
+            if (tapTimes.length > 0 && (now - tapTimes[tapTimes.length - 1]) > 2000) {
+                tapTimes = [];
+            }
+            tapTimes.push(now);
+            if (tapTimes.length > 5) {
+                tapTimes.shift();
+            }
+            if (tapTimes.length >= 2) {
+                let sum = 0;
+                for (let i = 1; i < tapTimes.length; i++) {
+                    sum += tapTimes[i] - tapTimes[i - 1];
+                }
+                const avgInterval = sum / (tapTimes.length - 1);
+                if (avgInterval > 0) {
+                    setBpm(60000 / avgInterval);
+                }
+            }
+        }
+
+        // Metronom Event-Listener
+        bpmSlider.addEventListener('input', (e) => setBpm(parseInt(e.target.value, 10)));
+        bpmMinusBtn.addEventListener('click', () => setBpm(metroBpm - 1));
+        bpmPlusBtn.addEventListener('click', () => setBpm(metroBpm + 1));
+        metroMeterEl.addEventListener('change', (e) => {
+            metroBeatsPerBar = parseInt(e.target.value, 10);
+            metroCurrentBeat = 0;
+            renderBeatIndicators();
+        });
+        metroToggleBtn.addEventListener('click', toggleMetronome);
+        headerMetroBadge.addEventListener('click', toggleMetronome);
+        metroTapBtn.addEventListener('click', handleTapTempo);
+
         // --- 8. Initialisierung beim Laden ---
         window.addEventListener('DOMContentLoaded', () => {
             buildPiano();
             populateChordSelect();
+            renderBeatIndicators();
+            setBpm(100);
             // Startakkord: Gm7 (wie im Beispiel)
             const initialChord = 'Gm7';
             chordInput.value = initialChord;
